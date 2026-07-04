@@ -15,11 +15,16 @@ dlt-sandbox/
   (see `VITE_API_URL` / the fetch calls in `frontend/src`).
 - **backend** — Express + TypeScript REST API. Uses [Prisma](https://www.prisma.io/)
   as the ORM against a local SQLite database (`backend/prisma/dev.db`).
-  Routes live in `backend/src/index.ts`, and the Prisma schema is in
-  `backend/prisma/schema.prisma`.
+  Routes live in `backend/src/routes/` (assembled in `backend/src/app.ts`),
+  business logic in `backend/src/services/ledger.ts`, and the Prisma schema is
+  in `backend/prisma/schema.prisma`.
 
 The two apps are independent npm packages (npm workspaces) tied together by a
 root `package.json` script that runs both dev servers concurrently.
+
+See [`docs/PRD.md`](docs/PRD.md) for what this project is and why, and
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md) for how to launch, test, demo, and reset
+the database.
 
 ## Prerequisites
 
