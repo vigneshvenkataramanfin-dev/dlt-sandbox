@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// All balances/amounts are stored as integers in minor currency units
+// (e.g. cents) to avoid floating-point rounding in ledger math.
+// SQLite has no native enum type, so status/type fields below are strings
+// with the allowed values documented inline.
+
+model Institution {
+  id             Int      @id @default(autoincrement())
+  name           String
+  routingCode    String   @unique // BIC/routing-number-style identifier
+  reserveBalance Int      @default(0) // minor units
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  accounts    Account[]
+  auditEvents AuditEvent[]
+}
+
+model Account {
+  id            Int      @id @default(autoincrement())
+  institutionId Int
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  balance       Int      @default(0) // minor units
+  currency      String   @default("USD") // ISO 4217
+  status        String   @default("ACTIVE") // ACTIVE | FROZEN | CLOSED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  outgoingTransactions Transaction[] @relation("TransactionSource")
+  incomingTransactions Transaction[] @relation("TransactionDestination")
+  auditEvents          AuditEvent[]
+
+  @@index([institutionId])
+}
+
+model Transaction {
+  id                    Int       @id @default(autoincrement())
+  sourceAccountId       Int
+  sourceAccount         Account   @relation("TransactionSource", fields: [sourceAccountId], references: [id])
+  destinationAccountId  Int
+  destinationAccount    Account   @relation("TransactionDestination", fields: [destinationAccountId], references: [id])
+  amount                Int // minor units
+  status                String    @default("PENDING") // PENDING | SETTLED | FAILED
+  settlementType        String // RTGS | NET_SETTLEMENT
+  settlementBatchId     Int?
+  settlementBatch       SettlementBatch? @relation(fields: [settlementBatchId], references: [id])
+  createdAt             DateTime  @default(now()) // transaction timestamp
+  settledAt             DateTime?
+
+  auditEvents AuditEvent[]
+
+  @@index([status])
+  @@index([settlementType])
+  @@index([settlementBatchId])
+}
+
+model SettlementBatch {
+  id          Int       @id @default(autoincrement())
+  status      String    @default("OPEN") // OPEN | SETTLING | SETTLED | FAILED
+  windowStart DateTime  @default(now())
+  windowEnd   DateTime?
+  settledAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  transactions Transaction[]
+  auditEvents  AuditEvent[]
+}
+
+// Append-only log of every state change across the ledger.
+model AuditEvent {
+  id     Int    @id @default(autoincrement())
+  entityType String // INSTITUTION | ACCOUNT | TRANSACTION | SETTLEMENT_BATCH
+  action     String // e.g. CREATED, BALANCE_UPDATED, STATUS_CHANGED, SETTLED, FAILED
+  actor      String // who triggered it, e.g. "system", "api:institution:1"
+
+  institutionId Int?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  accountId     Int?
+  account       Account? @relation(fields: [accountId], references: [id])
+  transactionId Int?
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+  settlementBatchId Int?
+  settlementBatch   SettlementBatch? @relation(fields: [settlementBatchId], references: [id])
+
+  balanceBefore Int? // minor units, before this change
+  balanceAfter  Int? // minor units, after this change
+  metadata      Json? // arbitrary extra detail
+  createdAt     DateTime @default(now())
+
+  @@index([entityType, createdAt])
+  @@index([accountId])
+  @@index([transactionId])
+}
