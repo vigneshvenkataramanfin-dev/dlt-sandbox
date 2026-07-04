@@ -117,6 +117,45 @@ describe("GET /api/transactions", () => {
   });
 });
 
+describe("GET /api/transactions/:id", () => {
+  it("returns a single transaction", async () => {
+    const { accounts } = await seedInstitutionWithAccounts("Bank T", "BANKT01", [
+      { balance: 1_000 },
+      { balance: 0 },
+    ]);
+    const created = await request(app).post("/api/transactions").send({
+      sourceAccountId: accounts[0].id,
+      destinationAccountId: accounts[1].id,
+      amount: 100,
+      settlementType: "RTGS",
+    });
+
+    const res = await request(app).get(`/api/transactions/${created.body.id}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(created.body.id);
+    expect(res.body.status).toBe("SETTLED");
+  });
+
+  it("returns 404 for a missing transaction", async () => {
+    const res = await request(app).get("/api/transactions/999999");
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /api/institutions", () => {
+  it("returns institutions with their accounts", async () => {
+    await seedInstitutionWithAccounts("Bank U", "BANKU01", [{ balance: 1_000 }, { balance: 0 }]);
+
+    const res = await request(app).get("/api/institutions");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].name).toBe("Bank U");
+    expect(res.body[0].accounts).toHaveLength(2);
+  });
+});
+
 describe("GET /api/audit", () => {
   it("returns the append-only audit trail", async () => {
     const { accounts } = await seedInstitutionWithAccounts("Bank R", "BANKR01", [

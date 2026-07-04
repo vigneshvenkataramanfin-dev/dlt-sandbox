@@ -258,6 +258,19 @@ export async function runSettlementBatch(actor = "system:settlement") {
   });
 }
 
+export async function listInstitutions() {
+  return prisma.institution.findMany({
+    include: { accounts: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+export async function getTransaction(transactionId: number) {
+  const transaction = await prisma.transaction.findUnique({ where: { id: transactionId } });
+  if (!transaction) throw new NotFoundError(`Transaction ${transactionId} not found`);
+  return transaction;
+}
+
 export async function getAccountWithHistory(accountId: number, historyLimit = 20) {
   const account = await prisma.account.findUnique({
     where: { id: accountId },

@@ -1,30 +1,30 @@
-import { useEffect, useState } from 'react'
-import './App.css'
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Nav from "./components/Nav";
+import { InstitutionsProvider } from "./context/InstitutionsContext";
+import Dashboard from "./pages/Dashboard";
+import SettlementBatch from "./pages/SettlementBatch";
+import TransactionDetail from "./pages/TransactionDetail";
+import Transactions from "./pages/Transactions";
+import Transfer from "./pages/Transfer";
+import "./App.css";
 
 function App() {
-  const [status, setStatus] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Request failed: ${res.status}`)
-        return res.json()
-      })
-      .then((data) => setStatus(data.status))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Health check failed'))
-  }, [])
-
   return (
-    <main style={{ maxWidth: 480, margin: '4rem auto', fontFamily: 'sans-serif' }}>
-      <h1>dlt-sandbox</h1>
-      <p>Frontend (Vite + React + TS) talking to the Express + Prisma backend.</p>
-      <p>
-        Backend status:{' '}
-        {error ? <span style={{ color: 'crimson' }}>{error}</span> : status ?? 'checking...'}
-      </p>
-    </main>
-  )
+    <BrowserRouter>
+      <InstitutionsProvider>
+        <Nav />
+        <main style={{ padding: "0 24px 48px" }}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/transfer" element={<Transfer />} />
+            <Route path="/transactions" element={<Transactions />} />
+            <Route path="/transactions/:id" element={<TransactionDetail />} />
+            <Route path="/settlement" element={<SettlementBatch />} />
+          </Routes>
+        </main>
+      </InstitutionsProvider>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

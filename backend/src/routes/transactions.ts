@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { createTransaction, listTransactions } from "../services/ledger";
+import { createTransaction, getTransaction, listTransactions } from "../services/ledger";
 
 const router = Router();
 
@@ -35,6 +35,20 @@ router.get("/transactions", async (req, res, next) => {
     const filters = listTransactionsSchema.parse(req.query);
     const transactions = await listTransactions(filters);
     res.json(transactions);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const transactionIdParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+router.get("/transactions/:id", async (req, res, next) => {
+  try {
+    const { id } = transactionIdParamsSchema.parse(req.params);
+    const transaction = await getTransaction(id);
+    res.json(transaction);
   } catch (err) {
     next(err);
   }

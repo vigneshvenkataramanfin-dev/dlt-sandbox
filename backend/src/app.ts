@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import accountsRouter from "./routes/accounts";
 import auditRouter from "./routes/audit";
+import institutionsRouter from "./routes/institutions";
 import settlementBatchesRouter from "./routes/settlementBatches";
 import transactionsRouter from "./routes/transactions";
 import { errorHandler } from "./middleware/errorHandler";
@@ -20,6 +21,7 @@ export function createApp() {
   app.use("/api", settlementBatchesRouter);
   app.use("/api", accountsRouter);
   app.use("/api", auditRouter);
+  app.use("/api", institutionsRouter);
 
   app.use(errorHandler);
 
